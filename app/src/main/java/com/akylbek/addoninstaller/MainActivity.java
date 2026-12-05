@@ -98,26 +98,47 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // Bedrock add-ons are ZIP archives with Minecraft-specific extensions.
-        // application/zip is more suitable for Android intent resolution than octet-stream.
-        Intent importIntent = new Intent(Intent.ACTION_VIEW);
-        importIntent.setDataAndType(uri, "application/zip");
-        importIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        importIntent.setClipData(android.content.ClipData.newUri(
+        // Minecraft may not advertise application/zip as a handler on some Android builds.
+        // Try the generic VIEW intent first, addressed directly to the Bedrock package.
+        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+        viewIntent.setDataAndType(uri, "*/*");
+        viewIntent.setPackage("com.mojang.minecraftpe");
+        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        viewIntent.setClipData(android.content.ClipData.newUri(
                 getContentResolver(), "Minecraft add-on", uri));
 
         try {
-            importIntent.setPackage("com.mojang.minecraftpe");
-            startActivity(importIntent);
+            startActivity(viewIntent);
             status.setText("Файл передан Minecraft: " + name);
+            return;
+        } catch (ActivityNotFoundException ignored) {
+            // Try the Android share action as a compatibility fallback.
+        }
+
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("application/zip");
+        sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
+        sendIntent.setPackage("com.mojang.minecraftpe");
+        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        sendIntent.setClipData(android.content.ClipData.newUri(
+                getContentResolver(), "Minecraft add-on", uri));
+
+        try {
+            startActivity(sendIntent);
+            status.setText("Файл отправлен Minecraft: " + name);
         } catch (ActivityNotFoundException e) {
-            importIntent.setPackage(null);
+            // Leave the app chooser as a final fallback.
+            Intent chooserIntent = new Intent(Intent.ACTION_VIEW);
+            chooserIntent.setDataAndType(uri, "*/*");
+            chooserIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            chooserIntent.setClipData(android.content.ClipData.newUri(
+                    getContentResolver(), "Minecraft add-on", uri));
             try {
-                startActivity(Intent.createChooser(importIntent, "Открыть аддон с помощью"));
-                status.setText("Если Minecraft не появился, попробуй открыть файл через приложение «Файлы».");
+                startActivity(Intent.createChooser(chooserIntent, "Открыть аддон"));
+                status.setText("Выбери Minecraft, если он появится в списке приложений.");
             } catch (ActivityNotFoundException ignored) {
-                status.setText("Не найдено приложение для открытия ZIP-аддона.");
-                Toast.makeText(this, "Не удалось открыть файл", Toast.LENGTH_LONG).show();
+                status.setText("Не удалось передать файл. Попробуй открыть его через приложение «Файлы».");
+                Toast.makeText(this, "Minecraft не принял файл", Toast.LENGTH_LONG).show();
             }
         }
     }
