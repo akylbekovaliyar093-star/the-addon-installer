@@ -98,9 +98,13 @@ public class MainActivity extends Activity {
             return;
         }
 
+        // Bedrock add-ons are ZIP archives with Minecraft-specific extensions.
+        // application/zip is more suitable for Android intent resolution than octet-stream.
         Intent importIntent = new Intent(Intent.ACTION_VIEW);
-        importIntent.setDataAndType(uri, "application/octet-stream");
+        importIntent.setDataAndType(uri, "application/zip");
         importIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        importIntent.setClipData(android.content.ClipData.newUri(
+                getContentResolver(), "Minecraft add-on", uri));
 
         try {
             importIntent.setPackage("com.mojang.minecraftpe");
@@ -110,10 +114,10 @@ public class MainActivity extends Activity {
             importIntent.setPackage(null);
             try {
                 startActivity(Intent.createChooser(importIntent, "Открыть аддон с помощью"));
-                status.setText("Выбери Minecraft в списке приложений.");
+                status.setText("Если Minecraft не появился, попробуй открыть файл через приложение «Файлы».");
             } catch (ActivityNotFoundException ignored) {
-                status.setText("Minecraft не найден. Установи Minecraft Bedrock.");
-                Toast.makeText(this, "Minecraft не найден", Toast.LENGTH_LONG).show();
+                status.setText("Не найдено приложение для открытия ZIP-аддона.");
+                Toast.makeText(this, "Не удалось открыть файл", Toast.LENGTH_LONG).show();
             }
         }
     }
