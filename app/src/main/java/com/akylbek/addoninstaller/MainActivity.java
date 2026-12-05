@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         install.setOnClickListener(v -> openFilePicker());
 
         status = new TextView(this);
-        status.setText("Поддерживаются файлы .mcpack и .mcaddon");
+        status.setText("Поддерживаются файлы .mpack, .mcadon, .mcpack и .mcaddon");
         status.setTextColor(0xFFE0E8E2);
         status.setTextSize(14);
         status.setGravity(Gravity.CENTER);
@@ -89,8 +89,9 @@ public class MainActivity extends Activity {
 
         String name = getFileName(uri);
         String lower = name.toLowerCase();
-        if (!lower.endsWith(".mcpack") && !lower.endsWith(".mcaddon")) {
-            status.setText("Выбери файл .mcpack или .mcaddon");
+        if (!lower.endsWith(".mpack") && !lower.endsWith(".mcadon")
+                && !lower.endsWith(".mcpack") && !lower.endsWith(".mcaddon")) {
+            status.setText("Выбери файл .mpack, .mcadon, .mcpack или .mcaddon");
             Toast.makeText(this, "Этот формат пока не поддерживается", Toast.LENGTH_LONG).show();
             return;
         }
