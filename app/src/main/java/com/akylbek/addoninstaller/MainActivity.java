@@ -98,48 +98,21 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // Minecraft may not advertise application/zip as a handler on some Android builds.
-        // Try the generic VIEW intent first, addressed directly to the Bedrock package.
-        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
-        viewIntent.setDataAndType(uri, "*/*");
-        viewIntent.setPackage("com.mojang.minecraftpe");
-        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        viewIntent.setClipData(android.content.ClipData.newUri(
-                getContentResolver(), "Minecraft add-on", uri));
-
-        try {
-            startActivity(viewIntent);
-            status.setText("Файл передан Minecraft: " + name);
-            return;
-        } catch (ActivityNotFoundException ignored) {
-            // Try the Android share action as a compatibility fallback.
-        }
-
+        // Show Android's app chooser instead of restricting the target to Minecraft.
+        // The user can select any installed app that accepts shared files.
         Intent sendIntent = new Intent(Intent.ACTION_SEND);
-        sendIntent.setType("application/zip");
+        sendIntent.setType("*/*");
         sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
-        sendIntent.setPackage("com.mojang.minecraftpe");
         sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         sendIntent.setClipData(android.content.ClipData.newUri(
-                getContentResolver(), "Minecraft add-on", uri));
+                getContentResolver(), "Addon file", uri));
 
         try {
-            startActivity(sendIntent);
-            status.setText("Файл отправлен Minecraft: " + name);
+            startActivity(Intent.createChooser(sendIntent, "Открыть аддон с помощью"));
+            status.setText("Выбери приложение для открытия файла: " + name);
         } catch (ActivityNotFoundException e) {
-            // Leave the app chooser as a final fallback.
-            Intent chooserIntent = new Intent(Intent.ACTION_VIEW);
-            chooserIntent.setDataAndType(uri, "*/*");
-            chooserIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            chooserIntent.setClipData(android.content.ClipData.newUri(
-                    getContentResolver(), "Minecraft add-on", uri));
-            try {
-                startActivity(Intent.createChooser(chooserIntent, "Открыть аддон"));
-                status.setText("Выбери Minecraft, если он появится в списке приложений.");
-            } catch (ActivityNotFoundException ignored) {
-                status.setText("Не удалось передать файл. Попробуй открыть его через приложение «Файлы».");
-                Toast.makeText(this, "Minecraft не принял файл", Toast.LENGTH_LONG).show();
-            }
+            status.setText("Нет приложений, которые могут принять этот файл.");
+            Toast.makeText(this, "Не найдено приложение для открытия файла", Toast.LENGTH_LONG).show();
         }
     }
 
